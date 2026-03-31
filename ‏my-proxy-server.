@@ -1,0 +1,44 @@
+const axios = require('axios');
+
+exports.handler = async (event, context) => {
+    // 1. الرابط الذي استخرجته من PCAPdroid
+    const targetUrl = "http://het134b.ycn-redirect.com/live/69854211/index.m3u8?t=RIKpZxgPEDL_EzLmSTqqvw&e=1774999979";
+    
+    // 2. الرابط الأساسي للسيرفر (Base URL) لكي نكمل الروابط الناقصة
+    const baseUrl = "http://het134b.ycn-redirect.com/live/69854211/";
+
+    try {
+        const response = await axios.get(targetUrl, {
+            headers: {
+                'Referer': 'https://x.com/',
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+            },
+            responseType: 'text'
+        });
+
+        let content = response.data;
+
+        // 3. السحر البرمجي: تحويل الروابط من "ناقصة" إلى "كاملة"
+        // هذا الجزء يقرأ كل سطر، إذا كان سطر فيديو (لا يبدأ بـ #) يحوله لرابط كامل
+        const lines = content.split('\n');
+        const updatedLines = lines.map(line => {
+            if (line.trim() && !line.startsWith('#')) {
+                // ندمج الرابط الأساسي مع اسم القطعة مع التوكن لضمان التشغيل
+                return `${baseUrl}${line.trim()}?t=RIKpZxgPEDL_EzLmSTqqvw&e=1774999979`;
+            }
+            return line;
+        });
+
+        return {
+            statusCode: 200,
+            headers: {
+                "Content-Type": "application/vnd.apple.mpegurl",
+                "Access-Control-Allow-Origin": "*", // لكي يفتح في AppCreator24 بدون مشاكل
+                "Cache-Control": "no-cache"
+            },
+            body: updatedLines.join('\n')
+        };
+    } catch (error) {
+        return { statusCode: 500, body: "Error" };
+    }
+};
